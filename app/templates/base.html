@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Wardmon{% endblock %}</title>
+<link rel="stylesheet" href="/static/bootstrap.min.css">
+<link rel="stylesheet" href="/static/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="/static/theme.js"></script>
+<script src="/static/bootstrap.bundle.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+{% if user %}
+<nav class="navbar navbar-expand-md border-bottom sticky-top bg-body">
+  <div class="container-xl">
+    <a class="navbar-brand fw-semibold" href="/"><i class="bi bi-activity text-success"></i> Wardmon</a>
+    <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menü"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        {% for url, key, label in [("/", "dashboard", "Übersicht"), ("/problems", "problems", "Probleme"), ("/hosts", "hosts", "Hosts"), ("/services", "services", "Services"), ("/network", "network", "Netzwerk"), ("/downtimes", "downtimes", "Wartung"), ("/alerts", "alerts", "Alarme")] %}
+        <li class="nav-item"><a class="nav-link {{ 'active fw-semibold' if active == key }}" href="{{ url }}">{{ label }}{% if key == "problems" and open_count %} <span class="badge text-bg-danger rounded-pill">{{ open_count }}</span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+      <form class="d-flex me-md-3 my-2 my-md-0" action="/services" role="search"><input class="form-control form-control-sm" type="search" name="q" placeholder="Host oder Service suchen" aria-label="Suche"></form>
+      <form method="post" action="/logout"><button class="btn btn-sm btn-outline-secondary" title="Abmelden">{{ user.name }} <i class="bi bi-box-arrow-right"></i></button></form>
+    </div>
+  </div>
+</nav>
+{% endif %}
+<main class="container-xl py-3" id="live"{% if live is not defined or live %} data-live="10"{% endif %}>
+{% if user and store.stale %}<div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> {% if snap.taken %}Die Anzeige ist veraltet, letzter Stand {{ clock(snap.taken) }}.{% else %}Es liegen noch keine Daten vor.{% endif %} {{ store.error or "" }}</div>{% endif %}
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

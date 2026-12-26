@@ -1,0 +1,8 @@
+# Kostenloses Zertifikat von Let's Encrypt, Caddy holt und erneuert es selbst. Port 80 muss aus dem Internet erreichbar sein.
+tls {
+	issuer acme {
+		disable_tlsalpn_challenge
+	}
+}
+# Stattdessen ein vorhandenes Zertifikat (Dateien in deploy/certs/):
+# tls /etc/caddy/certs/cert.pem /etc/caddy/certs/key.pem

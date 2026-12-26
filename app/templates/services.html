@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Services{% endblock %}
+{% block main %}
+<h1 class="h4">Services</h1>{{ m.filters(q, state, group, states, snap.groups) }}
+<div class="card">{{ m.rows(rows, snap) }}</div>{{ m.pager(page, pages, total, query) }}
+{% endblock %}

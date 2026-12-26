@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}{% set live = false %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block main %}
+<nav aria-label="Pfad"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a href="/hosts">Hosts</a></li>{% for p in parents if not item.service %}<li class="breadcrumb-item"><a href="{{ host_url(p) }}">{{ p }}</a></li>{% endfor %}{% if item.service %}<li class="breadcrumb-item"><a href="{{ host_url(item.host) }}">{{ item.host }}</a></li>{% endif %}<li class="breadcrumb-item active">{{ item.title }}</li></ol></nav>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3"><h1 class="h4 mb-0">{{ item.title }}</h1>{{ m.badge(item.state) }} {{ m.flags(item) }}</div>
+{% if item.suppressed %}<div class="alert alert-secondary"><i class="bi bi-diagram-3"></i> Folgeproblem: {% if item.service %}Der Host ist nicht verfügbar{% else %}Ein übergeordnetes System ist ausgefallen{% endif %}, deshalb gibt es hierfür keinen eigenen Alarm.</div>{% endif %}
+<div class="row g-3">
+<div class="col-lg-8">
+  <div class="card mb-3"><div class="card-body">
+    <pre class="output mb-3">{{ item.output or "Noch kein Ergebnis" }}</pre>
+    <dl class="row small mb-0">
+      {% for k, v in [("Status seit", clock(item.since) ~ " (" ~ item.since|ago ~ ")" if item.since > 0 else "Beginn der Überwachung"), ("Letzte Prüfung", "vor " ~ item.last_check|ago if item.last_check > 0 else "noch nie"), ("Nächste Prüfung", clock(item.next_check)), ("Versuch", item.attempt), ("Adresse", item.address), ("Messwerte", item.perfdata|join(", "))] if v %}<dt class="col-4 col-md-3">{{ k }}</dt><dd class="col-8 col-md-9">{{ v }}</dd>{% endfor %}
+      {% if behind %}<dt class="col-4 col-md-3">Dahinter</dt><dd class="col-8 col-md-9">{{ behind|length }} abhängige Hosts</dd>{% endif %}
+    </dl></div></div>
+  {% if not item.service %}<div class="card mb-3"><div class="card-header fw-semibold">Services ({{ services|length }})</div>{{ m.rows(services, snap, false) }}</div>{% endif %}
+  {% if comments or comment_error %}<div class="card mb-3"><div class="card-header fw-semibold">Kommentare</div><ul class="list-group list-group-flush">{% for c in comments %}<li class="list-group-item"><span class="small text-body-secondary">{{ c.author }}, {{ clock(c.entry_time) }}</span><br>{{ c.text }}</li>{% endfor %}{% if comment_error %}<li class="list-group-item text-danger">{{ comment_error }}</li>{% endif %}</ul></div>{% endif %}
+</div>
+<div class="col-lg-4">
+{% macro target() %}{{ m.csrf(user) }}<input type="hidden" name="host" value="{{ item.host }}"><input type="hidden" name="service" value="{{ item.service or '' }}">{% endmacro %}
+{% if user.can_act %}
+  {% if item.problem %}<div class="card mb-3"><div class="card-body">
+    {% if item.acknowledged %}<p class="mb-2"><i class="bi bi-check2-circle text-success"></i> Bestätigt, die Eskalation ist gestoppt.</p><form method="post" action="/actions/unacknowledge">{{ target() }}<button class="btn btn-outline-secondary w-100">Bestätigung zurücknehmen</button></form>
+    {% else %}<form method="post" action="/actions/acknowledge">{{ target() }}<label class="form-label fw-semibold" for="ack">Problem bestätigen</label><textarea class="form-control mb-2" id="ack" name="comment" rows="2" maxlength="1000" required placeholder="Was wird unternommen?"></textarea><button class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> Bestätigen</button></form>{% endif %}
+  </div></div>{% endif %}
+  <div class="card mb-3"><div class="card-body"><form method="post" action="/actions/downtime">{{ target() }}
+    <div class="fw-semibold mb-2">Wartungsfenster planen</div>
+    <input class="form-control mb-2" name="comment" required maxlength="1000" placeholder="Grund" aria-label="Grund">
+    <label class="form-label small mb-0" for="start">Beginn (leer = sofort)</label><input class="form-control mb-2" type="datetime-local" id="start" name="start">
+    <label class="form-label small mb-0" for="minutes">Dauer</label><select class="form-select mb-2" id="minutes" name="minutes">{% for v, l in [(30, "30 Minuten"), (60, "1 Stunde"), (120, "2 Stunden"), (240, "4 Stunden"), (480, "8 Stunden"), (1440, "1 Tag"), (10080, "1 Woche")] %}<option value="{{ v }}" {{ "selected" if v == 60 }}>{{ l }}</option>{% endfor %}</select>
+    {% if behind %}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="children" value="true" id="children" checked><label class="form-check-label" for="children">Auch für {{ behind|length }} abhängige Hosts</label></div>{% endif %}
+    <button class="btn btn-outline-primary w-100"><i class="bi bi-tools"></i> Planen</button></form></div></div>
+  <form method="post" action="/actions/recheck" class="mb-3">{{ target() }}<button class="btn btn-outline-secondary w-100"><i class="bi bi-arrow-repeat"></i> Jetzt prüfen</button></form>
+{% endif %}
+{% for d in downtimes %}<div class="alert alert-info small"><i class="bi bi-tools"></i> Wartung {{ clock(d.start_time) }} bis {{ clock(d.end_time) }}<br>{{ d.author }}: {{ d.comment }}</div>{% endfor %}
+</div></div>
+{% endblock %}

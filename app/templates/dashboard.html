@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Übersicht{% endblock %}
+{% block main %}
+<div class="row g-3 mb-3">
+{% for title, kind, states, icon in [("Hosts", "hosts", ["up", "down", "unreachable", "pending"], "hdd-network"), ("Services", "services", ["ok", "warning", "critical", "unknown", "suppressed", "pending"], "list-check")] %}
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h6 text-body-secondary"><i class="bi bi-{{ icon }}"></i> {{ title }}</h2>
+    <div class="tiles">{% for s in states %}{% set n = summary[kind].get(s, 0) %}{% if n or s != "pending" %}
+      <a class="tile {{ 'tile-' ~ s if n }}" href="/{{ kind }}?state={{ s }}"><span class="tile-n">{{ n }}</span><span class="tile-l">{{ labels[s] }}</span></a>{% endif %}{% endfor %}</div>
+  </div></div></div>
+{% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-header d-flex justify-content-between"><span class="fw-semibold">Offene Probleme</span><a href="/problems">Alle {{ total }} anzeigen</a></div>{{ m.rows(problems, snap) }}</div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-header fw-semibold">Standorte</div><div class="list-group list-group-flush">
+  {% for g, d in summary.groups.items() %}
+    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="/hosts?group={{ g }}"><span><span class="fw-semibold">{{ d.title }}</span><span class="d-block small text-body-secondary">{{ d.hosts.get("up", 0) }} von {{ d.hosts.values()|sum }} Hosts up</span></span>
+    <span class="badge rounded-pill {{ 'text-bg-danger' if d.open else 'text-bg-success' }}">{{ d.open }} offen</span></a>
+  {% endfor %}</div></div>
+  <p class="small text-body-secondary mt-3">Stand {{ clock(snap.taken) if snap.taken else "–" }}, aktualisiert sich automatisch.</p></div>
+</div>
+{% endblock %}

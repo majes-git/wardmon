@@ -1,0 +1,16 @@
+/* Proxmox-Cluster und einzelne Proxmox-Server, deren Server, VMs und Container automatisch überwacht werden.
+   Nach Änderungen ./uebernehmen.sh aufrufen. Je Quelle:
+
+   token   API-Token mit der Rolle PVEAuditor auf /, Form: benutzer@pve!name=geheimnis
+   server  Adressen mit SHA-256-Fingerabdruck des Zertifikats (Proxmox: Server > System > Zertifikate).
+           Leerer Fingerabdruck: Das Zertifikat muss von einer öffentlichen CA stammen. Bei einem Cluster mehrere
+           oder alle Server angeben, Standardport ist 8006.
+
+   Beispiel:
+   "rz-cluster" = {
+     token = "monitoring@pve!icinga=00000000-0000-0000-0000-000000000000"
+     server = { "10.1.0.51" = "AA:BB:…", "10.1.0.52" = "CC:DD:…" }
+   }
+*/
+const ProxmoxQuellen = {
+}

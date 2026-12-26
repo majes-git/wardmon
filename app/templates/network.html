@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}{% set live = false %}
+{% block title %}Netzwerk{% endblock %}
+{% block main %}
+<h1 class="h4">Netzwerk</h1>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if done %}<div class="alert alert-success" role="status">{{ done }}.</div>{% endif %}
+{% if not helpers %}<div class="card card-body"><p class="mb-1">Noch kein Hilfsrechner hat Geräte gemeldet.</p>
+<p class="mb-0 small text-body-secondary">Ein Rechner mit Agent sucht im eigenen Netz, sobald er in <code>agenten.conf</code> eingetragen ist und eine <code>netz.json</code> hat. Die Schritte stehen im README.</p></div>{% endif %}
+{% for h in helpers %}
+<h2 class="h6 mt-4">Neu gefunden am Standort {{ h.site }} <span class="text-body-secondary fw-normal">durch {{ h.name }}</span></h2>
+<div class="card"><div class="list-group list-group-flush">
+{% for f in h.new %}{% set id = "f%s-%s"|format(loop.index, h.name|replace(".", "-")) %}
+<div class="list-group-item">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="text-break"><span class="fw-semibold">{{ f.name or f.ip }}</span> <span class="badge text-bg-secondary">{{ f.kind }}</span>
+      <span class="d-block small text-body-secondary">{{ f.ip }}{% if f.mac %}, {{ f.mac }}{% endif %}{% if f.snmp %}, SNMP: {{ f.snmp }}{% endif %}</span></div>
+    {% if user.can_act %}<div class="d-flex gap-2">
+      <button class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#{{ id }}">Überwachen</button>
+      <form method="post" action="/network/ignore">{{ m.csrf(user) }}<input type="hidden" name="helper" value="{{ h.name }}"><input type="hidden" name="key" value="{{ f.key }}"><button class="btn btn-sm btn-outline-secondary">Ausblenden</button></form>
+    </div>{% endif %}
+  </div>
+  {% if user.can_act %}<form method="post" action="/network/approve" class="collapse mt-3" id="{{ id }}">{{ m.csrf(user) }}
+    <input type="hidden" name="helper" value="{{ h.name }}"><input type="hidden" name="key" value="{{ f.key }}">
+    <div class="row g-2">
+      <div class="col-md-6"><label class="form-label small" for="{{ id }}-n">Name im Monitoring</label><input class="form-control" id="{{ id }}-n" name="name" required maxlength="100" pattern="[A-Za-z0-9]([A-Za-z0-9._\-]*[A-Za-z0-9])?" value="{{ (f.name if ' ' not in f.name else '') or f.ip }}"></div>
+      <div class="col-md-6"><label class="form-label small" for="{{ id }}-p">Hängt an (leer, wenn an nichts)</label><input class="form-control" id="{{ id }}-p" name="parent" list="hosts" autocomplete="off" placeholder="zum Beispiel der Switch davor"></div>
+    </div>
+    <fieldset class="mt-2"><legend class="form-label small mb-1">Zusätzlich zur Erreichbarkeit prüfen</legend>
+      {% for p in f.ports %}<div class="form-check"><input class="form-check-input" type="checkbox" name="ports" value="{{ p.port }}" id="{{ id }}-{{ p.port }}"><label class="form-check-label text-break" for="{{ id }}-{{ p.port }}">Port {{ p.port }}{% if p.info %} <span class="text-body-secondary">{{ p.info }}</span>{% endif %}</label></div>{% endfor %}
+      {% if f.snmp %}<div class="form-check"><input class="form-check-input" type="checkbox" name="snmp" value="true" id="{{ id }}-snmp" checked><label class="form-check-label" for="{{ id }}-snmp">SNMP: Laufzeit und alle Ports mit Beschreibung</label></div>{% endif %}
+      {% if not f.ports and not f.snmp %}<span class="small text-body-secondary">Kein Dienst gefunden, nur Erreichbarkeit möglich.</span>{% endif %}
+    </fieldset>
+    <button class="btn btn-primary mt-2">Ins Monitoring aufnehmen</button>
+  </form>{% endif %}
+</div>
+{% else %}<div class="list-group-item text-body-secondary">Keine neuen Geräte.</div>{% endfor %}
+</div></div>
+{% if h.ignored %}<details class="mt-2"><summary class="small">{{ h.ignored|length }} ausgeblendet</summary><ul class="list-group mt-2">
+{% for f in h.ignored %}<li class="list-group-item d-flex justify-content-between align-items-center"><span>{{ f.name or f.ip }} <span class="small text-body-secondary">{{ f.ip }}</span></span>
+{% if user.can_act %}<form method="post" action="/network/ignore">{{ m.csrf(user) }}<input type="hidden" name="helper" value="{{ h.name }}"><input type="hidden" name="key" value="{{ f.key }}"><input type="hidden" name="ignore" value="false"><button class="btn btn-sm btn-outline-secondary">Wieder anzeigen</button></form>{% endif %}</li>{% endfor %}
+</ul></details>{% endif %}
+{% endfor %}
+{% if devices %}<h2 class="h6 mt-4">Überwachte Geräte</h2>
+<ul class="list-group">{% for d in devices|sort(attribute="name") %}<li class="list-group-item d-flex justify-content-between align-items-center gap-2"><span class="text-break"><a href="{{ host_url(d.name) }}">{{ d.name }}</a> <span class="small text-body-secondary">{{ d.address }}, {{ d.netz_standort }}</span></span>
+{% if user.can_act %}<form method="post" action="/network/remove">{{ m.csrf(user) }}<input type="hidden" name="host" value="{{ d.name }}"><button class="btn btn-sm btn-outline-danger">Entfernen</button></form>{% endif %}</li>{% endfor %}</ul>{% endif %}
+<datalist id="hosts">{% for n in snap.hosts|sort %}<option value="{{ n }}">{% endfor %}</datalist>
+{% endblock %}

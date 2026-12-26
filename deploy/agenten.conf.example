@@ -1,0 +1,18 @@
+/* Grenzwerte für Rechner mit Agent: Warnung ab, kritisch ab. Nach Änderungen ./uebernehmen.sh aufrufen. */
+const AgentGrenzen = {
+  cpu = [ 90, 98 ]                  /* Prozent */
+  arbeitsspeicher = [ 90, 97 ]      /* Prozent */
+  platte = [ 85, 95 ]               /* Prozent, gilt auch für Inodes */
+  sicherheitsupdates = [ 1, 25 ]    /* Anzahl */
+  portauslastung = [ 90, 98 ]       /* Prozent, Ports von Switches und Routern */
+  portfehler = [ 1, 100 ]           /* Fehler je Sekunde */
+  zertifikat = [ 21, 7 ]            /* Tage Restlaufzeit, darunter Warnung und kritisch */
+}
+/* Schweigt ein Agent länger, gilt er als ausgefallen. */
+const AgentFrist = 5m
+
+/* Hilfsrechner je Standort. Sie suchen Geräte ohne Agent und fragen Switches per SNMP ab. Hostnamen wie im Monitoring.
+   Was sie durchsuchen dürfen, steht auf dem Rechner selbst in /etc/wardmon-agent/netz.json. */
+const NetzHilfsrechner = {
+  /* "hq" = [ "helfer1.example.com", "helfer2.example.com" ] */
+}

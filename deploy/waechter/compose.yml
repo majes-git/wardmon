@@ -1,0 +1,15 @@
+# Läuft im HQ, nicht im RZ. Einrichtung: README, Abschnitt "Wächter im HQ"
+services:
+  waechter:
+    image: wardmon:0.7
+    build: ../..
+    command: [python, -m, app.watcher]
+    restart: unless-stopped
+    env_file: mail.env
+    volumes: ["./instanzen:/instanzen:ro", "./state:/state"]
+    healthcheck:
+      test: [CMD, python, -c, "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/state/alive') > 180)"]
+      interval: 60s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

@@ -1,0 +1,87 @@
+# Eine Hälfte des HA-Paars. Läuft unverändert auf beiden VMs, Unterschiede stehen in node.env (setup.sh erzeugt sie).
+services:
+  icinga2:
+    image: icinga/icinga2:2.16.7
+    hostname: ${NODE_NAME}
+    restart: unless-stopped
+    env_file: icinga.env
+    environment: {PEER_NAME: "${PEER_NAME}"}
+    volumes:
+      - icinga:/data
+      - ./notify.sh:/monitoring/notify.sh:ro
+      - ./abgleich.sh:/monitoring/abgleich.sh:ro
+      - ./secrets-icinga/notify-header:/monitoring/notify-header:ro
+    extra_hosts: ["${PEER_NAME}:${PEER_IP}"]
+    ports: ["5665:5665"]
+    networks: {default: {aliases: ["${NODE_NAME}"]}}
+  ui:
+    image: wardmon:0.7
+    build: ..
+    restart: unless-stopped
+    env_file: mail.env
+    environment:
+      ICINGA_URLS: https://${NODE_NAME}:5665,https://${PEER_NAME}:5665
+      ICINGA_CA: /run/monitoring/ca.crt
+      ICINGA_PASSWORD_FILE: /run/monitoring/api-password
+      SESSION_SECRET_FILE: /run/monitoring/session-secret
+      USERS_FILE: /run/monitoring/users.json
+      NOTIFY_TOKEN_FILE: /run/monitoring/notify-token
+      WATCH_TOKEN_FILE: /run/monitoring/watch-token
+      NODE_NAME: ${NODE_NAME}
+      GATEWAY_URL: http://agent-gateway:8000
+      VAPID_KEY_FILE: /run/monitoring/vapid.pem
+      PUBLIC_URL: https://${UI_DOMAIN}
+      FORWARDED_ALLOW_IPS: "*"  # nur Caddy erreicht diesen Container
+    volumes: ["./secrets:/run/monitoring:ro"]
+    extra_hosts: ["${PEER_NAME}:${PEER_IP}"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  # Proxmox-Abgleich mit eigenem Icinga-Benutzer, nur für Icinga auf diesem Knoten erreichbar
+  abgleich:
+    image: wardmon:0.7
+    command: [uvicorn, "app.proxmox:app", --host, 0.0.0.0, --port, "8000"]
+    restart: unless-stopped
+    environment:
+      ICINGA_URLS: https://${NODE_NAME}:5665,https://${PEER_NAME}:5665
+      ICINGA_CA: /run/monitoring/ca.crt
+      ICINGA_PASSWORD_FILE: /run/monitoring/abgleich-password
+      NOTIFY_TOKEN_FILE: /run/monitoring/notify-token
+    volumes: ["./secrets-abgleich:/run/monitoring:ro"]
+    extra_hosts: ["${PEER_NAME}:${PEER_IP}"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  # Gegenstelle der Agenten, erreichbar über Caddy auf Port 8444
+  agent-gateway:
+    image: wardmon:0.7
+    command: [uvicorn, "app.gateway:app", --host, 0.0.0.0, --port, "8000", --no-access-log]
+    restart: unless-stopped
+    environment:
+      ICINGA_URLS: https://${NODE_NAME}:5665,https://${PEER_NAME}:5665
+      ICINGA_CA: /run/agent-ca/icinga-ca.crt
+      ICINGA_PASSWORD_FILE: /run/agent-ca/icinga-password
+      AGENT_CA_DIR: /run/agent-ca
+      NOTIFY_TOKEN_FILE: /run/agent-ca/notify-token
+    volumes: ["./secrets-agent:/run/agent-ca:ro"]
+    extra_hosts: ["${PEER_NAME}:${PEER_IP}"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment: {UI_DOMAIN: "${UI_DOMAIN}", NODE_NAME: "${NODE_NAME}", PEER_NAME: "${PEER_NAME}"}
+    extra_hosts: ["${PEER_NAME}:${PEER_IP}"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls.conf:/etc/caddy/tls.conf:ro
+      - ./agent-tls:/etc/caddy/agent-tls:ro
+      - ./agent-dist:/srv/agent:ro
+      - ./certs:/etc/caddy/certs:ro
+      - caddy:/data
+      - icinga:/icinga:ro
+    ports: ["443:443", "80:80", "8443:8443", "8444:8444"]
+volumes:
+  icinga:
+  caddy:

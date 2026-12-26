@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}{% set live = false %}
+{% block title %}Alarme{% endblock %}
+{% macro span(s) %}{% if s < 60 %}{{ s|int }} Sekunden{% elif s < 7200 %}{{ (s / 60)|round|int }} Minuten{% else %}{{ (s / 3600)|round(1) }} Stunden{% endif %}{% endmacro %}
+{% block main %}
+<h1 class="h4">Alarme</h1>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if sent %}<div class="alert alert-success">Testalarm verschickt per {{ sent }}.</div>{% endif %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><div class="card-header fw-semibold">Eskalationskette</div><ol class="list-group list-group-flush list-group-numbered">
+{% for name, s in stages.items() %}<li class="list-group-item d-flex gap-2"><div><span class="fw-semibold">{{ s.title or name }}</span>
+  <span class="d-block small text-body-secondary">{% if s.after %}{{ span(s.after) }} nach Beginn, falls niemand bestätigt{% else %}sofort{% endif %}{% if s.repeat %}, danach alle {{ span(s.repeat) }}{% endif %}</span>
+  {% for c in s.contacts %}<span class="badge text-bg-secondary">{{ contacts[c].title if c in contacts else c }}</span> {% endfor %}</div></li>
+{% else %}<li class="list-group-item">Noch keine Kette eingerichtet.</li>{% endfor %}
+</ol></div>
+<p class="small text-body-secondary mt-2">Die Kette stoppt, sobald jemand das Problem bestätigt. Folgeprobleme und Systeme in Wartung lösen keine Alarme aus. Geändert wird sie in <code>alarme.conf</code>.</p></div>
+<div class="col-lg-5"><div class="card"><div class="card-header fw-semibold">Meine Alarme</div><div class="card-body">
+{% if not me %}<p class="mb-0">Für „{{ user.name }}“ gibt es keinen Kontakt in der Alarmkette.</p>{% else %}
+<p><i class="bi bi-envelope"></i> {% if me.email and mail %}{{ me.email }}{% else %}<span class="text-body-secondary">E-Mail ist nicht eingerichtet</span>{% endif %}</p>
+{% for d in me.push %}<form method="post" action="/alerts/devices/remove" class="d-flex justify-content-between align-items-center mb-2">{{ m.csrf(user) }}<input type="hidden" name="endpoint" value="{{ d.endpoint }}"><span><i class="bi bi-phone"></i> {{ d.label }} <span class="small text-body-secondary">seit {{ clock(d.added) }}</span></span><button class="btn btn-sm btn-outline-danger">Entfernen</button></form>{% endfor %}
+{% if push_key %}<form method="post" action="/alerts/devices" id="push" data-key="{{ push_key }}">{{ m.csrf(user) }}<input type="hidden" name="subscription"><input type="hidden" name="label">
+<button type="button" class="btn btn-primary w-100"><i class="bi bi-bell"></i> Push auf diesem Gerät einschalten</button></form><p class="small text-body-secondary mt-2 mb-3" id="push-hint" role="status"></p>{% endif %}
+<form method="post" action="/alerts/test">{{ m.csrf(user) }}<button class="btn btn-outline-secondary w-100">Testalarm an mich schicken</button></form>{% endif %}
+</div></div></div></div>
+{% endblock %}

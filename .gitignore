@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+deploy/.env
+deploy/*.env
+deploy/tls.conf
+deploy/alarme.conf
+deploy/secrets/
+deploy/secrets-icinga/
+deploy/proxmox.conf
+deploy/secrets-abgleich/
+deploy/agenten.conf
+deploy/secrets-agent/
+deploy/agent-tls/
+deploy/agent-dist/

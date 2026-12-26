@@ -1,0 +1,71 @@
+(peer) {
+	reverse_proxy https://{$PEER_NAME}:8443 {
+		transport http {
+			tls_trust_pool file /icinga/var/lib/icinga2/certs/ca.crt
+			dial_timeout 3s
+		}
+		header_up Host {upstream_hostport}
+		header_up X-From-Peer 1
+	}
+}
+
+# Beide Knoten haben denselben Namen. Fragt die Zertifizierungsstelle den falschen, reicht er die Frage weiter.
+http://{$UI_DOMAIN} {
+	@acme {
+		path /.well-known/acme-challenge/*
+		not header X-Acme-Peer *
+	}
+	handle @acme {
+		reverse_proxy http://{$PEER_NAME}:80 {
+			header_up X-Acme-Peer 1
+		}
+	}
+	handle {
+		redir https://{host}{uri}
+	}
+}
+
+https://{$UI_DOMAIN} {
+	import /etc/caddy/tls.conf
+	header Strict-Transport-Security "max-age=31536000"
+	@intern {
+		path /internal/*
+		not path /internal/watch
+	}
+	respond @intern 404
+	handle_path /agent/* {
+		root * /srv/agent
+		file_server
+	}
+	reverse_proxy ui:8000 {
+		lb_try_duration 2s
+	}
+	# Läuft die Web-UI hier nicht, übernimmt die des anderen Knotens.
+	handle_errors 502 503 504 {
+		import peer
+	}
+}
+
+# Nur für den anderen Knoten, Port 8443 in der Firewall entsprechend beschränken.
+https://{$NODE_NAME}:8443 {
+	tls /icinga/var/lib/icinga2/certs/{$NODE_NAME}.crt /icinga/var/lib/icinga2/certs/{$NODE_NAME}.key
+	reverse_proxy ui:8000
+}
+
+# Agenten. Zum Registrieren haben sie noch kein Zertifikat, alles andere prüft das Gateway anhand der Kennung.
+https://agent-gateway:8444 {
+	tls /etc/caddy/agent-tls/server.crt /etc/caddy/agent-tls/server.key {
+		client_auth {
+			mode verify_if_given
+			trust_pool file /etc/caddy/agent-tls/ca.crt
+		}
+	}
+	request_body {
+		max_size 4MB # Der Bericht eines Hilfsrechners nennt alle Ports aller Switches
+	}
+	@fremd not path /agent/v1/*
+	respond @fremd 404
+	reverse_proxy agent-gateway:8000 {
+		header_up X-Agent-Subject {http.request.tls.client.subject}
+	}
+}

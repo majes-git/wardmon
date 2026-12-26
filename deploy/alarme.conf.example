@@ -1,0 +1,24 @@
+/* Alarmkette. Nach Änderungen auf VM 1: ./uebernehmen.sh
+ *
+ * Kontakte heißen wie das Login in der Web-UI. Push-Geräte fügt jeder dort selbst unter "Alarme" hinzu. */
+
+object User "max" {
+  import "kontakt"
+  display_name = "Max"
+  email = "max@example.com"
+}
+
+const AlarmStufen = {
+  /* after:  Zeit seit Beginn des Problems. Etwa 1 Minute lässt Icinga erkennen, ob nur ein übergeordnetes System fehlt.
+   * repeat: Wiederholung, bis jemand bestätigt oder das Problem behoben ist (0 = nie). */
+  "1" = { title = "Bereitschaft", after = 1m, repeat = 30m, contacts = [ "max" ] }
+  "2" = { title = "Vertretung", after = 15m, repeat = 30m, contacts = [ "max" ] }
+  "3" = { title = "Leitung", after = 45m, repeat = 1h, contacts = [ "max" ] }
+}
+
+/* Nur diese Zustände alarmieren. Für Warnungen zusätzlich Warning eintragen. */
+const AlarmServiceZustaende = [ OK, Critical, Unknown ]
+
+/* Auf true setzen, sobald der Wächter im HQ läuft. */
+const WaechterAktiv = false
+const WaechterFrist = 5m

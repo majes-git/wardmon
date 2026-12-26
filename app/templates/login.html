@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% set live = false %}
+{% block title %}Anmelden{% endblock %}
+{% block main %}
+<div class="login card mx-auto mt-5"><div class="card-body p-4"><h1 class="h4 mb-3"><i class="bi bi-activity text-success"></i> Wardmon</h1>
+{% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+<form method="post"><label class="form-label" for="n">Benutzername</label><input class="form-control mb-3" id="n" name="name" autocomplete="username" required autofocus>
+<label class="form-label" for="p">Passwort</label><input class="form-control mb-3" id="p" name="password" type="password" autocomplete="current-password" required><button class="btn btn-primary w-100">Anmelden</button></form></div></div>
+{% endblock %}

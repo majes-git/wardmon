@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Probleme{% endblock %}
+{% block main %}
+<h1 class="h4">Probleme</h1>
+<ul class="nav nav-pills mb-3 gap-1">{% for v, label in views.items() %}<li class="nav-item"><a class="nav-link py-1 {{ 'active' if v == view }}" href="?view={{ v }}">{{ label }} <span class="badge text-bg-light">{{ counts[v] }}</span></a></li>{% endfor %}</ul>
+{% if view == "suppressed" %}<p class="text-body-secondary">Diese Systeme hängen hinter einem ausgefallenen System. Alarmiert wird nur die Ursache.</p>{% endif %}
+<div class="card">{{ m.rows(rows, snap) }}</div>{{ m.pager(page, pages, total, query) }}
+{% endblock %}

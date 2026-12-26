@@ -1,0 +1,30 @@
+{% macro badge(state) %}<span class="badge state state-{{ state }}">{{ labels[state] }}</span>{% endmacro %}
+{% macro csrf(user) %}<input type="hidden" name="csrf" value="{{ user.csrf }}">{% endmacro %}
+{% macro flags(i) %}{% if i.acknowledged %}<i class="bi bi-check2-circle text-success" title="Bestätigt"></i> {% endif %}{% if i.in_downtime %}<i class="bi bi-tools text-info" title="In Wartung"></i> {% endif %}{% if i.problem and not i.hard %}<i class="bi bi-hourglass-split text-secondary" title="Wird noch geprüft"></i> {% endif %}{% endmacro %}
+{% macro rows(items, snap, show_host=true) %}
+<div class="list-group list-group-flush">
+{% for i in items %}
+<a class="list-group-item list-group-item-action row-item edge-{{ 'suppressed' if i.service and i.suppressed else i.state }}" href="{{ item_url(i) }}">
+  <span class="row-state">{{ badge(i.state) }}</span>
+  <span class="row-main"><span class="fw-semibold">{% if i.service %}{{ i.title }}{% if show_host %} <span class="text-body-secondary fw-normal">auf {{ i.host }}</span>{% endif %}{% else %}<i class="bi bi-hdd-network"></i> {{ i.title }}{% endif %}</span> {{ flags(i) }}
+    <span class="d-block small text-body-secondary text-truncate">{{ i.output or "Noch kein Ergebnis" }}</span>
+    {% if not i.service and i.state == "down" %}{% set n = snap.descendants(i.host)|length %}{% if n %}<span class="d-block small"><i class="bi bi-diagram-3"></i> {{ n }} abhängige Hosts betroffen, dafür keine eigenen Alarme</span>{% endif %}{% endif %}
+  </span>
+  <span class="row-time small text-body-secondary" title="Status seit">{{ i.since|ago if i.since > 0 else "–" }}</span>
+</a>
+{% else %}<div class="p-4 text-center text-body-secondary"><i class="bi bi-check-circle text-success"></i> Keine Einträge</div>
+{% endfor %}
+</div>
+{% endmacro %}
+{% macro pager(page, pages, total, query) %}
+<div class="d-flex justify-content-between align-items-center mt-3"><span class="small text-body-secondary">{{ total }} Einträge, Seite {{ page }} von {{ pages }}</span>
+<span class="btn-group btn-group-sm"><a class="btn btn-outline-secondary {{ 'disabled' if page <= 1 }}" href="?{{ dict(query, page=page-1)|urlenc }}">Zurück</a><a class="btn btn-outline-secondary {{ 'disabled' if page >= pages }}" href="?{{ dict(query, page=page+1)|urlenc }}">Weiter</a></span></div>
+{% endmacro %}
+{% macro filters(q, state, group, states, groups) %}
+<form class="row g-2 mb-3">
+  <div class="col-12 col-md"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Name, Adresse oder Ausgabe" aria-label="Suche"></div>
+  <div class="col-6 col-md-auto"><select class="form-select" name="state" aria-label="Status"><option value="">Alle Status</option>{% for s in states %}<option value="{{ s }}" {{ "selected" if s == state }}>{{ labels[s] }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-auto"><select class="form-select" name="group" aria-label="Standort"><option value="">Alle Standorte</option>{% for g, t in groups.items()|sort %}<option value="{{ g }}" {{ "selected" if g == group }}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-12 col-md-auto"><button class="btn btn-primary w-100">Filtern</button></div>
+</form>
+{% endmacro %}
